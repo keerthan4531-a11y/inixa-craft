@@ -56,12 +56,12 @@ jobs:
           echo "::group::Failure summary"
           # Surface compiler / Gradle errors as annotations (readable via API
           # when the raw log host is unreachable from the dev sandbox).
-          # Order matters: real errors first, never task progress lines.
-          grep -E "^e: " build.log | sed 's/^/::error::/' | head -40
-          awk '/What went wrong:/{f=1} f&&/^\* Try:/{exit} f{print}' build.log \
-            | sed 's/^/::error::/' | head -40
-          grep -Ei "error:" build.log | grep -viE "task |no source|lintVariant" \
+          grep -E "^e: |^w: file" build.log | sed 's/^/::error::/' | head -40
+          awk '/What went wrong:/{f=1} f{print}' build.log | sed 's/^/::error::/' | head -80
+          grep -Ei "heap space|OutOfMemory|daemon has terminated|Caused by:|error code" build.log \
             | sed 's/^/::error::/' | head -20
+          echo "::error::=== LOG TAIL ==="
+          tail -60 build.log | sed 's/^/::error::/'
           echo "::endgroup::"
           exit 1
 
