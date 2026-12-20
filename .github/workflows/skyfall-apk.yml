@@ -55,11 +55,13 @@ jobs:
           echo "::group::Failure summary"
           # Surface compiler / Gradle errors as annotations (readable via API
           # when the raw log host is unreachable from the dev sandbox).
-          grep -E "^e: |^w: .*never used|error:|FAILURE: What went wrong|^> " build.log \
-            | sed 's/^/::error::/' | head -60
+          # Order matters: real errors first, never task progress lines.
+          grep -E "^e: " build.log | sed 's/^/::error::/' | head -40
+          awk '/What went wrong:/{f=1} f&&/^\* Try:/{exit} f{print}' build.log \
+            | sed 's/^/::error::/' | head -40
+          grep -Ei "error:" build.log | grep -viE "task |no source|lintVariant" \
+            | sed 's/^/::error::/' | head -20
           echo "::endgroup::"
-          echo "::error::BUILD FAILED — full tail below"
-          tail -120 build.log | sed 's/^/::error::/'
           exit 1
 
       - name: Upload APK to release
