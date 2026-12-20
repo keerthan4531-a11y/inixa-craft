@@ -43,15 +43,15 @@ class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
 
             val (bg, color, size, typeface) = when (item.kind) {
                 ChatItem.Kind.USER ->
-                    Quad(R.drawable.bg_bubble_user, R.color.white, 15f, android.graphics.Typeface.NORMAL)
+                    Quad(R.drawable.bg_bubble_user, R.color.white, 15f)
                 ChatItem.Kind.AGENT ->
-                    Quad(R.drawable.bg_bubble_agent, R.color.text, 15f, android.graphics.Typeface.NORMAL)
+                    Quad(R.drawable.bg_bubble_agent, R.color.text, 15f)
                 ChatItem.Kind.LOG ->
-                    Quad(R.drawable.bg_chip, R.color.muted, 12f, android.graphics.Typeface.MONOSPACE)
+                    Quad(R.drawable.bg_chip, R.color.muted, 12f)
                 ChatItem.Kind.ERROR ->
-                    Quad(R.drawable.bg_chip, R.color.err, 13f, android.graphics.Typeface.NORMAL)
+                    Quad(R.drawable.bg_chip, R.color.err, 13f)
                 ChatItem.Kind.SYSTEM ->
-                    Quad(R.drawable.bg_chip, R.color.ok, 13f, android.graphics.Typeface.ITALIC)
+                    Quad(R.drawable.bg_chip, R.color.ok, 13f)
             }
 
             binding.msgBubble.setBackgroundResource(bg)
@@ -68,7 +68,7 @@ class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
             binding.msgBubble.alpha = if (item.kind == ChatItem.Kind.LOG) 0.9f else 1f
         }
 
-        private data class Quad(val bg: Int, val color: Int, val size: Float, val style: Int)
+        private data class Quad(val bg: Int, val color: Int, val size: Float)
     }
 
     companion object {

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.Image
 import android.media.ImageReader
@@ -60,7 +61,7 @@ object ScreenCapture {
         val vd = proj.createVirtualDisplay(
             "skyfall",
             w, h, (context.resources.displayMetrics.densityDpi).coerceAtLeast(120),
-            MediaProjection.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             reader.surface, null, null,
         ) ?: run {
             proj.stop()
@@ -79,7 +80,7 @@ object ScreenCapture {
         isRunning = false
         try {
             virtualDisplay?.release()
-            imageReader?.release()
+            imageReader?.close()
             projectionCallback?.let { projection?.unregisterCallback(it) }
             projection?.stop()
         } catch (_: Exception) {
