@@ -6,8 +6,11 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Everything the user can configure, persisted in SharedPreferences. */
 data class Settings(
-    val providerId: String = "chatgpt-proxy",
-    val modelId: String = "gpt-6-mini",
+    // Keyless by default: ChatGAI's 22-model bank (exact direct-gateway port).
+    // chatgpt-proxy 401s without the CLI's CHATGPT_ACCESS_TOKEN, so it must
+    // never be the out-of-the-box pick.
+    val providerId: String = "chatgai",
+    val modelId: String = "gpt-6-luna",
     val apiKey: String = "",
     val baseUrlOverride: String = "",
     val maxTurns: Int = 10,
@@ -41,10 +44,25 @@ class SettingsStore(context: Context) {
         _flow.value = new
     }
 
-    private fun load(): Settings = Settings(
-        providerId = prefs.getString("providerId", null) ?: "chatgpt-proxy",
-        modelId = prefs.getString("modelId", null) ?: "gpt-6-mini",
-        apiKey = prefs.getString("apiKey", null) ?: "",
+    private fun load(): Settings {
+        val storedProvider = prefs.getString("providerId", null) ?: "chatgai"
+        val storedKey = prefs.getString("apiKey", null) ?: ""
+        // Auto-heal: the old default (chatgpt-proxy) always 401s without a
+        // token. If the user never pasted one, move them to the keyless
+        // ChatGAI bank instead of leaving them on a broken combo.
+        val providerId =
+            if (storedProvider == "chatgpt-proxy" && storedKey.isBlank()) "chatgai"
+            else storedProvider
+        val modelId =
+            if (providerId != storedProvider) "gpt-6-luna"
+            else prefs.getString("modelId", null) ?: "gpt-6-luna"
+        return settingsFrom(providerId, modelId, storedKey)
+    }
+
+    private fun settingsFrom(providerId: String, modelId: String, storedKey: String): Settings = Settings(
+        providerId = providerId,
+        modelId = modelId,
+        apiKey = storedKey,
         baseUrlOverride = prefs.getString("baseUrlOverride", null) ?: "",
         maxTurns = prefs.getInt("maxTurns", 10).coerceIn(1, 50),
         confirmations = prefs.getBoolean("confirmations", true),

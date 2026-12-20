@@ -40,6 +40,10 @@ object EndpointCatalog {
             id = "chatgpt-proxy",
             label = "ChatGPT Proxy",
             url = "https://chatgpt-proxy-chi-five.vercel.app/v1/chat/completions",
+            // The proxy answers 401 "set CHATGPT_ACCESS_TOKEN" without a
+            // Bearer token — the CLI supplied it from env, the phone must
+            // paste it into Settings → API key.
+            needsKey = true,
             models = listOf("gpt-6", "gpt-6-mini", "gpt-5-6", "gpt-5-6-mini"),
         ),
         Endpoint(

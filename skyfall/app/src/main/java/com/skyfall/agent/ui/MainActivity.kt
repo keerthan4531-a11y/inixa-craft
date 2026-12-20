@@ -340,10 +340,12 @@ class MainActivity : AppCompatActivity() {
         if (s.firstRun) {
             AgentRuntime.append(
                 com.skyfall.agent.agent.ChatItem.Kind.SYSTEM,
-                "Welcome to Skyfall. 1) Open Settings and pick an endpoint + model. " +
+                "Welcome to Skyfall. 1) Settings → pick an endpoint — keyless picks: ChatGAI " +
+                    "(22 models), Begamob, Pollinations — then Test connection. " +
                     "2) Tap SCREEN and grant capture. 3) Enable Skyfall in Accessibility. " +
-                    "4) Menu → Companion overlay for the floating dot. " +
-                    "5) Type a task and hit send. Mode starts in DRY-RUN — nothing is touched until you switch to DRIVE.",
+                    "4) Menu → Companion overlay for the floating dot (App info → ⋮ → Allow " +
+                    "restricted settings first). 5) Type a task and hit send. Mode starts in " +
+                    "DRY-RUN — nothing is touched until you switch to DRIVE.",
             )
             SkyfallApp.settings.update(s.copy(firstRun = false))
         }

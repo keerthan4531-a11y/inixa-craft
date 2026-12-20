@@ -54,6 +54,13 @@ class SettingsActivity : AppCompatActivity() {
             val wanted = modelIds.indexOf(settings.modelId)
             binding.spinModel.setSelection(if (wanted >= 0) wanted else 0)
             binding.inputBaseUrl.isEnabled = true
+            binding.endpointHint.text =
+                if (endpoint.needsKey) {
+                    "⚠ This endpoint needs its access token — paste it in API key below " +
+                        "(the CLI's CHATGPT_ACCESS_TOKEN)."
+                } else {
+                    "✓ No key needed for this endpoint."
+                }
         }
 
         binding.spinProvider.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {

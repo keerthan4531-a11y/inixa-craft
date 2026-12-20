@@ -108,6 +108,17 @@ object AgentRuntime {
             } catch (e: Exception) {
                 val msg = e.message ?: e.javaClass.simpleName
                 append(ChatItem.Kind.ERROR, "Failed: $msg")
+                if (msg.contains("401") || msg.contains("auth_error") ||
+                    msg.contains("CHATGPT_ACCESS_TOKEN", ignoreCase = true)
+                ) {
+                    append(
+                        ChatItem.Kind.SYSTEM,
+                        "That endpoint wants a login token. Fix: Settings → paste the token " +
+                            "(CLI's CHATGPT_ACCESS_TOKEN) into API key — or switch to a keyless " +
+                            "endpoint: ChatGAI (22 models), Begamob, Pollinations, Vireonix, " +
+                            "MiniMax, Ergo, Toolxz. Test connection first.",
+                    )
+                }
                 _state.value = State.Failed(msg)
             } finally {
                 pendingConfirm?.complete(false)
