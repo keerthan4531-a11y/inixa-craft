@@ -47,6 +47,8 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
           if gradle -p skyfall :app:assembleDebug --no-daemon --stacktrace \
@@ -54,15 +56,23 @@ jobs:
             exit 0
           fi
           echo "::group::Failure summary"
-          # Surface compiler / Gradle errors as annotations (readable via API
-          # when the raw log host is unreachable from the dev sandbox).
-          grep -E "^e: |^w: file" build.log | sed 's/^/::error::/' | head -40
-          awk '/What went wrong:/{f=1} f{print}' build.log | sed 's/^/::error::/' | head -80
-          grep -Ei "heap space|OutOfMemory|daemon has terminated|Caused by:|error code" build.log \
-            | sed 's/^/::error::/' | head -20
-          echo "::error::=== LOG TAIL ==="
-          tail -60 build.log | sed 's/^/::error::/'
+          # Annotations are capped and the raw log host is unreachable from
+          # the dev sandbox — keep the total small and emit the compiler's
+          # `e:` lines LAST (the cap keeps the newest annotations).
+          tail -8 build.log | sed 's/^/::error::/'
+          awk '/What went wrong:/{f=1} f&&/^\* Try:/{exit} f{print}' build.log \
+            | sed 's/^/::error::/' | head -6
+          grep -E "^e: " build.log | head -6 | sed 's/^/::error::/'
           echo "::endgroup::"
+          # Full log → issue #1 (readable through api.github.com).
+          {
+            echo "### Run $GITHUB_RUN_ID · commit $GITHUB_SHA"
+            echo '```'
+            tail -400 build.log
+            echo '```'
+          } > /tmp/fail-comment.md
+          gh issue comment 1 --repo "$GITHUB_REPOSITORY" --body-file /tmp/fail-comment.md \
+            || echo "::warning::could not post log to issue #1"
           exit 1
 
       - name: Upload APK to release
