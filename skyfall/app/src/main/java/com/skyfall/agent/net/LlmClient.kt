@@ -247,7 +247,7 @@ class LlmClient {
     companion object {
         /** 16 hex chars, stable for the process (x-device-id). */
         private val DEVICE_ID: String =
-            (1..16).joinToString("") { "0123456789abcdef".random() }
+            (1..16).joinToString("") { "0123456789abcdef".random().toString() }
 
         private fun randomIp(): String {
             val r = java.util.Random()

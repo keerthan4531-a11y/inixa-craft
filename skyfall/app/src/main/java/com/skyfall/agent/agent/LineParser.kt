@@ -25,7 +25,7 @@ object LineParser {
 
     private val KEYS = setOf(
         "back", "home", "recents", "enter", "tab", "delete", "backspace",
-        "escape", "space", "menu", "page_up", "page_down",
+        "escape", "space", "page_up", "page_down",
         "volume_up", "volume_down",
     )
 

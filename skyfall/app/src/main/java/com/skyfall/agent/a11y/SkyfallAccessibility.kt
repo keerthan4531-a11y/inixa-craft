@@ -67,8 +67,13 @@ class SkyfallAccessibility : AccessibilityService() {
 
         private fun dispatch(path: Path, durationMs: Long): String {
             val svc = instance ?: return "accessibility service not enabled"
-            val gesture = GestureDescription.Builder().addPath(path, durationMs).build()
-            return if (svc.dispatchGesture(gesture, null, null)) "ok" else "gesture rejected"
+            return try {
+                val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
+                val gesture = GestureDescription.Builder().addStroke(stroke).build()
+                if (svc.dispatchGesture(gesture, null, null)) "ok" else "gesture rejected"
+            } catch (e: Exception) {
+                "gesture error: ${e.message}"
+            }
         }
 
         // ---------------------------------------------------------- gestures
@@ -76,7 +81,7 @@ class SkyfallAccessibility : AccessibilityService() {
         fun tap(gx: Int, gy: Int): String {
             val (x, y) = point(gx, gy)
             if (x < 0) return "accessibility service not enabled"
-            val path = Path().apply { moveTo(x, y) }
+            val path = Path().apply { moveTo(x, y); lineTo(x, y) }
             val result = dispatch(path, 60)
             if (result == "ok") Thread.sleep(160) // let the tap land before the next line
             return result
@@ -86,7 +91,7 @@ class SkyfallAccessibility : AccessibilityService() {
             val first = tap(gx, gy)
             if (first != "ok") return first
             val (x, y) = point(gx, gy)
-            val path = Path().apply { moveTo(x, y) }
+            val path = Path().apply { moveTo(x, y); lineTo(x, y) }
             val second = dispatch(path, 60)
             if (second == "ok") Thread.sleep(160)
             return second
@@ -95,7 +100,7 @@ class SkyfallAccessibility : AccessibilityService() {
         fun longPress(gx: Int, gy: Int): String {
             val (x, y) = point(gx, gy)
             if (x < 0) return "accessibility service not enabled"
-            val path = Path().apply { moveTo(x, y) }
+            val path = Path().apply { moveTo(x, y); lineTo(x, y) }
             val result = dispatch(path, 700)
             if (result == "ok") Thread.sleep(200)
             return result
@@ -155,11 +160,12 @@ class SkyfallAccessibility : AccessibilityService() {
                 "back" -> if (svc.performGlobalAction(GLOBAL_ACTION_BACK)) "ok" else "global action failed"
                 "home" -> if (svc.performGlobalAction(GLOBAL_ACTION_HOME)) "ok" else "global action failed"
                 "recents" -> if (svc.performGlobalAction(GLOBAL_ACTION_RECENTS)) "ok" else "global action failed"
-                "menu" -> if (svc.performGlobalAction(GLOBAL_ACTION_MENU)) "ok" else "global action failed"
+                "menu" -> "unsupported key 'menu' on Android"
                 "enter" -> {
                     val root = svc.rootInActiveWindow ?: return "no active window"
                     val field = findFocusInput(root) ?: return "no focused field"
-                    if (field.performAction(AccessibilityNodeInfo.ACTION_IME_ENTER)) "ok"
+                    val imeEnter = AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id
+                    if (field.performAction(imeEnter)) "ok"
                     else "ime-enter failed"
                 }
                 "space" -> typeText(" ")
