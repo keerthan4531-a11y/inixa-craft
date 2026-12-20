@@ -47,7 +47,20 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        run: gradle -p skyfall :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          if gradle -p skyfall :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log; then
+            exit 0
+          fi
+          echo "::group::Failure summary"
+          # Surface compiler / Gradle errors as annotations (readable via API
+          # when the raw log host is unreachable from the dev sandbox).
+          grep -E "^e: |^w: .*never used|error:|FAILURE: What went wrong|^> " build.log \
+            | sed 's/^/::error::/' | head -60
+          echo "::endgroup::"
+          echo "::error::BUILD FAILED — full tail below"
+          tail -120 build.log | sed 's/^/::error::/'
+          exit 1
 
       - name: Upload APK to release
         env:
