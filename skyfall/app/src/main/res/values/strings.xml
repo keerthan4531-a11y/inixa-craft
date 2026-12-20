@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Skyfall</string>
+
+    <string name="a11y_description">Lets Skyfall read the screen and perform taps, swipes and typing while a task runs. Nothing leaves the phone except the screen frames sent to the model endpoint you chose.</string>
+    <string name="a11y_settings">Accessibility settings</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_provider">Endpoint</string>
+    <string name="settings_model">Model</string>
+    <string name="settings_api_key">API key (only if the endpoint needs one)</string>
+    <string name="settings_base_url">Base URL override (optional)</string>
+    <string name="settings_max_turns">Max turns per task</string>
+    <string name="settings_confirmations">Ask before risky actions</string>
+    <string name="settings_speak">Speak replies aloud</string>
+    <string name="settings_locale">Voice input language</string>
+    <string name="settings_test">Test connection</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_note">Endpoints call the providers directly from this phone — no Skyfall server in between.</string>
+
+    <string name="hint_input">Tell Skyfall what to do…</string>
+    <string name="stop">Stop</string>
+    <string name="send">Send</string>
+    <string name="talk">Hold to talk</string>
+</resources>

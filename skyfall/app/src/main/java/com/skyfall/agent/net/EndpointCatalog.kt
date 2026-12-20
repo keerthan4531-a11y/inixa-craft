@@ -1,0 +1,162 @@
+package com.skyfall.agent.net
+
+/**
+ * Every endpoint the app can talk to, called directly from the phone.
+ * No Skyfall server sits in between: the phone is the client and the brain.
+ *
+ * [note] is null for endpoints that speak plain OpenAI-style JSON + SSE.
+ * Anything else is marked experimental and needs the exact request shape
+ * from `direct-gateway.ts` (AES-CBC signing, WordPress nonces, …).
+ */
+data class Endpoint(
+    val id: String,
+    val label: String,
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+    val needsKey: Boolean = false,
+    val nonceUrl: String? = null,
+    val note: String? = null,
+    val models: List<String>,
+) {
+    val experimental: Boolean get() = note != null
+    fun labelWithFlag(): String = if (experimental) "$label (exp)" else label
+}
+
+object EndpointCatalog {
+
+    val all: List<Endpoint> = listOf(
+
+        // ---- OpenAI-compatible, standard JSON + SSE -------------------------
+        Endpoint(
+            id = "chatgpt-proxy",
+            label = "ChatGPT Proxy",
+            url = "https://chatgpt-proxy-chi-five.vercel.app/v1/chat/completions",
+            models = listOf("gpt-6", "gpt-6-mini", "gpt-5-6", "gpt-5-6-mini"),
+        ),
+        Endpoint(
+            id = "begamob",
+            label = "Begamob",
+            url = "https://chat-ai.begamob.com/api/v3/chat/stream",
+            headers = mapOf(
+                "Origin" to "https://chat-ai.begamob.com",
+                "Referer" to "https://chat-ai.begamob.com/",
+            ),
+            models = listOf("gpt-5", "gpt-5-mini", "gemini-2.5-flash", "gpt-4o-mini-search"),
+        ),
+        Endpoint(
+            id = "ovh",
+            label = "OVHcloud AI",
+            url = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+            needsKey = true,
+            models = listOf("ovh/deepseek-v4.1-flash", "ovh/qwen3-vl-30b-a3b", "ovh/gpt-oss-120b"),
+        ),
+        Endpoint(
+            id = "pollinations",
+            label = "Pollinations",
+            url = "https://text.pollinations.ai/openai",
+            models = listOf("gpt-oss-20b", "openai-fast", "mimo-v2.5"),
+        ),
+        Endpoint(
+            id = "vireonix",
+            label = "Vireonix",
+            url = "https://vireonix.ai/v1/chat/completions",
+            models = listOf("vireonix/auto"),
+        ),
+        Endpoint(
+            id = "scoutcode",
+            label = "ScoutCode",
+            url = "https://scoutcode.dev/v1/chat/completions",
+            headers = mapOf(
+                "User-Agent" to "scoutcode-desktop/0.1",
+                "x-scoutcode-desktop-guest" to "1",
+                "x-scout-desktop-version" to "0.3.6",
+            ),
+            models = listOf(
+                "scout/nemotron-3-ultra",
+                "scout/nemotron-3.5-super-vl",
+                "scout/agnes-3.0-flash",
+                "scout/inkling-2-small",
+            ),
+        ),
+
+        // ---- Stealth SSE: the biggest model bank (22 of the 33 active) ------
+        // Payload signing (AES-CBC + salted SHA-1) is a port of direct-gateway.ts;
+        // until that port lands we send the standard envelope with the site's
+        // headers. See README "Porting direct-gateway.ts".
+        Endpoint(
+            id = "chatgai",
+            label = "ChatGAI Stealth",
+            url = "https://api.chatgai.fun/common/sse/chat",
+            headers = mapOf(
+                "Origin" to "https://chatgai.fun",
+                "Referer" to "https://chatgai.fun/",
+            ),
+            note = "signed payload port pending",
+            models = listOf(
+                "gpt-6-luna", "gpt-6-luna-b", "gpt-5.6-luna", "gpt-5.6-luna-b",
+                "claude-haiku-5-5", "claude-haiku-5-5-b", "claude-haiku-4-5-20251001-b",
+                "gemini-3.5-flash-lite", "gemini-3.5-flash-lite-b",
+                "gemini-3.1-flash-lite-b", "gemini-3-flash-b", "gemini-2.0-flash-b",
+                "deepseek-v4-flash", "deepseek-3", "deepseek-3-0324",
+                "deepseek-3-1-250821", "deepseek-3.2-no-thinking",
+                "doubao-1-5-pro-32k", "gemma-4-31b", "mistral-nemo",
+                "step-3.5-flash", "step-3.5-flash-free",
+            ),
+        ),
+
+        // ---- Experimental: origin/nonce based, best-effort envelope ---------
+        Endpoint(
+            id = "minimax",
+            label = "MiniMax",
+            url = "https://minimax-ai.chat/wp-admin/admin-ajax.php",
+            headers = mapOf(
+                "Origin" to "https://minimax-ai.chat",
+                "Referer" to "https://minimax-ai.chat/",
+            ),
+            nonceUrl = "https://minimax-ai.chat/",
+            note = "WordPress nonce + admin-ajax action shape needs the TS port",
+            models = listOf("minimax", "minimax-m2"),
+        ),
+        Endpoint(
+            id = "amazon-ergo",
+            label = "Amazon Ergo",
+            url = "https://amazonergo.org/api/chat",
+            headers = mapOf(
+                "Origin" to "https://amazonergo.org",
+                "Referer" to "https://amazonergo.org/",
+            ),
+            note = "custom body shape needs the TS port",
+            models = listOf("amazon-ergo-1.0"),
+        ),
+        Endpoint(
+            id = "toolxz",
+            label = "Toolxz",
+            url = "https://www.toolxz.com/api/chat",
+            headers = mapOf(
+                "Origin" to "https://www.toolxz.com",
+                "Referer" to "https://www.toolxz.com/",
+            ),
+            note = "custom body shape needs the TS port",
+            models = listOf("kimi-k3", "glm-5.2"),
+        ),
+        Endpoint(
+            id = "veoaifree",
+            label = "VeoAI Proxy",
+            url = "https://veoaifree.com/wp-content/themes/really-simple-child/veo-proxy.php",
+            headers = mapOf(
+                "Origin" to "https://veoaifree.com",
+                "Referer" to "https://veoaifree.com/",
+            ),
+            note = "custom body shape needs the TS port",
+            models = listOf(
+                "claude-sonnet-5-thinking", "gpt-5.6-terra-reasoning",
+                "kimi-k3-thinking", "grok-4.5", "grok-4.5-medium",
+            ),
+        ),
+    )
+
+    fun byId(id: String): Endpoint? = all.firstOrNull { it.id == id }
+
+    /** Fallback: first endpoint that can serve [modelId]. */
+    fun forModel(modelId: String): Endpoint? = all.firstOrNull { modelId in it.models }
+}

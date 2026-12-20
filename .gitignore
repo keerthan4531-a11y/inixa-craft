@@ -1,0 +1,10 @@
+# Study clone of github.com/walidboulanouar/freefall — not our source.
+/freefall/
+
+# Android build outputs (skyfall/)
+**/build/
+.gradle/
+local.properties
+*.iml
+.idea/
+.DS_Store

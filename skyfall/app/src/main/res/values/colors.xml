@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0E1116</color>
+    <color name="surface">#161B22</color>
+    <color name="surface2">#21262D</color>
+    <color name="brand">#4C8DFF</color>
+    <color name="user_bubble">#1F6FEB</color>
+    <color name="agent_bubble">#21262D</color>
+    <color name="text">#E6EDF3</color>
+    <color name="muted">#8B949E</color>
+    <color name="ok">#3FB950</color>
+    <color name="warn">#D29922</color>
+    <color name="err">#F85149</color>
+    <color name="white">#FFFFFF</color>
+</resources>
