@@ -2,7 +2,9 @@ package com.skyfall.agent.net
 
 import android.text.Html
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -259,10 +261,4 @@ class LlmClient {
 }
 
 private fun JSONObject.toJsonBody(): okhttp3.RequestBody =
-    okhttp3.RequestBody.create(
-        "application/json; charset=utf-8".toMediaType(),
-        toString(),
-    )
-
-private fun String.toMediaType(): okhttp3.MediaType =
-    okhttp3.MediaType.get(this)
+    toString().toRequestBody("application/json; charset=utf-8".toMediaType())
