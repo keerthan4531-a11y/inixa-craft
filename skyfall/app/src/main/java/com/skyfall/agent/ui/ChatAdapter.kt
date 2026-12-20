@@ -41,7 +41,7 @@ class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
             binding.root.gravity =
                 if (item.kind == ChatItem.Kind.USER) Gravity.END else Gravity.START
 
-            val (bg, color, size, typeface) = when (item.kind) {
+            val (bg, color, size) = when (item.kind) {
                 ChatItem.Kind.USER ->
                     Quad(R.drawable.bg_bubble_user, R.color.white, 15f)
                 ChatItem.Kind.AGENT ->
