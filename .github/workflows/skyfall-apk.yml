@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   build:
@@ -57,12 +58,12 @@ jobs:
           fi
           echo "::group::Failure summary"
           # Annotations are capped and the raw log host is unreachable from
-          # the dev sandbox — keep the total small and emit the compiler's
-          # `e:` lines LAST (the cap keeps the newest annotations).
-          tail -8 build.log | sed 's/^/::error::/'
-          awk '/What went wrong:/{f=1} f&&/^\* Try:/{exit} f{print}' build.log \
-            | sed 's/^/::error::/' | head -6
-          grep -E "^e: " build.log | head -6 | sed 's/^/::error::/'
+          # the dev sandbox — extract the exception, not task noise.
+          grep -A25 "A failure occurred while executing" build.log \
+            | head -30 | sed 's/^/::error::/'
+          grep -B3 -A12 "What went wrong" build.log | head -20 \
+            | sed 's/^/::error::/'
+          grep -E "^e: " build.log | head -8 | sed 's/^/::error::/'
           echo "::endgroup::"
           # Full log → issue #1 (readable through api.github.com).
           {
