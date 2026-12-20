@@ -61,9 +61,11 @@ skyfall/
         │   │   ├── PromptBuilder.kt          # system prompt per mode + device line
         │   │   └── ConfirmReceiver.kt        # Approve/Deny notification + StopReceiver
         │   ├── net/
-        │   │   ├── EndpointCatalog.kt        # every direct endpoint + model list
-        │   │   ├── LlmClient.kt              # OkHttp, headers, nonce, OpenAI JSON body
+        │   │   ├── EndpointCatalog.kt        # every direct endpoint + body styles
+        │   │   ├── ChatgaiSigner.kt          # AES-CBC + salted SHA-1 exact port
+        │   │   ├── LlmClient.kt              # OkHttp, per-style bodies, minimax form
         │   │   └── Sse.kt                    # SSE / JSON response → text deltas
+        │   ├── overlay/CompanionOverlay.kt   # floating dot that flies to each target
         │   ├── screen/
         │   │   ├── ScreenCapture.kt          # projection, frame → base64, crop for inspect
         │   │   └── ScreenCaptureService.kt   # FGS type mediaProjection
@@ -102,30 +104,41 @@ Working out of the box (plain OpenAI JSON + SSE):
 |---|---|
 | ChatGPT Proxy | gpt-6, gpt-6-mini, gpt-5-6, gpt-5-6-mini |
 | Begamob v3 | gpt-5, gpt-5-mini, gemini-2.5-flash, gpt-4o-mini-search |
-| ChatGAI Stealth | the 22-model bank (luna / claude-haiku / gemini-lite / deepseek / doubao / gemma / mistral / step) |
+| ChatGAI Stealth (exact port) | the 22-model bank (luna / claude-haiku / gemini-lite / deepseek / doubao / gemma / mistral / step) |
+| MiniMax (exact port) | minimax, minimax-m2 |
+| Amazon Ergo (exact port) | amazon-ergo-1.0 |
+| Toolxz (exact port) | kimi-k3, glm-5.2 |
 | OVHcloud AI | ovh/deepseek-v4.1-flash, ovh/qwen3-vl-30b-a3b, ovh/gpt-oss-120b (key) |
 | Pollinations | gpt-oss-20b, openai-fast, mimo-v2.5 |
 | Vireonix · ScoutCode | vireonix/auto · scout/* (guest headers) |
 
-Experimental (envelope needs the exact TS port — see below): MiniMax (nonce
-fetch implemented), Amazon Ergo, Toolxz, VeoAI Proxy.
+Still experimental (envelope not ported): VeoAI Proxy.
 
-### Porting `direct-gateway.ts`
+### The four stealth ports (exact, from `direct-gateway.ts`)
 
-`EndpointCatalog` marks unfinished providers with `note = …`. Two things
-still need the original `direct-gateway.ts` source (it lives in your local
-INIXA Code checkout; the release tarball is not fetchable from this
-sandbox):
+| Provider | Port |
+|---|---|
+| **ChatGAI** | `ChatgaiSigner.kt`: AES-CBC (`Ka7Ya98107EdGXQa` / IV `yc0q2icx1oq4lijm`, PKCS7 → lowercase hex), salted SHA-1 signature over sorted `key=dartValue(val)` pairs (SIGN_EXCLUDE applied), 32-char nonce, `bundle`/`version`/`timestamp`, body `{bundle, security, bundleId}`, app headers + `x-device-id` + spoofed `X-Forwarded-For`/`X-Real-IP`/`Client-IP`, and the full 22-entry `CHATGAI_MODEL_MAP` (`GPT:`/`BOLATU:`/`OPEN_ROUTER:`/… wire ids) |
+| **MiniMax** | GET homepage → `"nonce":"([a-f0-9]+)"` (fallback `03ea09a146`) → form `action=minimax_chat&nonce=…&message=…` → `data.formatted ‖ data.reply ‖ data.message`, marker `]<]minimax[>[` removed, HTML tags/entities stripped |
+| **Amazon Ergo** | `{think: true, messages: [...]}` + Origin/Referer/Chrome-UA → OpenAI-style SSE (`delta.content`, `delta.reasoning` ignored) |
+| **Toolxz** | `{messages, modelId, thinking: false, search: false, stream: true}` + Origin/Referer/Chrome-UA → SSE |
 
-1. **ChatGAI signed payload** — AES-CBC + salted SHA-1. `LlmClient` currently
-   sends the standard envelope with the site's Origin/Referer headers. Port
-   the signing into `LlmClient.buildBody` (or a `sign(body)` hook) once you
-   paste the file.
-2. **MiniMax / Ergo / Toolxz / VeoAI body shapes** — nonce retrieval for
-   MiniMax already works; the exact JSON action/fields go in `buildBody`
-   per endpoint.
+One inferred step, flagged for review: the spec computes `signature` but the
+3-field body has no obvious slot for it, so it is **embedded in the payload
+before AES** (sign → embed → encrypt — the standard pattern; added after
+`signStr` so it never signs itself). If `direct-gateway.ts` puts it
+elsewhere (outer body field / header), it is a one-line move in
+`ChatgaiSigner.buildBody`.
 
-Paste `direct-gateway.ts` into the chat and these land in one pass.
+### Companion overlay (Freefall's dot)
+
+A full-screen, touch-through overlay window (`TYPE_APPLICATION_OVERLAY`)
+with a 40 dp dot + impact ring: on every command the dot **glides to the
+target (0-1000 grid → screen px) and pulses**, amber in dry-run, green in
+drive, blue in guide, red while waiting for confirmation. Parked
+top-centre between commands; hidden when the run ends. Grant it from
+**Menu → Companion overlay** ("Display over other apps"); without the
+permission the agent simply runs without the dot.
 
 ## Safety model (why it won't go rogue on day one)
 

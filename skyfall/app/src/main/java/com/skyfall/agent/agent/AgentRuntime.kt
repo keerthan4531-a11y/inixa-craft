@@ -9,6 +9,7 @@ import com.skyfall.agent.net.EndpointCatalog
 import com.skyfall.agent.net.LlmClient
 import com.skyfall.agent.net.LlmException
 import com.skyfall.agent.net.Msg
+import com.skyfall.agent.overlay.CompanionOverlay
 import com.skyfall.agent.screen.ScreenCapture
 import com.skyfall.agent.voice.Speaker
 import kotlinx.coroutines.CompletableDeferred
@@ -74,7 +75,14 @@ object AgentRuntime {
 
     fun setMode(m: Mode) {
         _mode.value = m
+        CompanionOverlay.setColor(modeColor(m))
         append(ChatItem.Kind.SYSTEM, "Mode: ${m.name}")
+    }
+
+    private fun modeColor(m: Mode): Int = when (m) {
+        Mode.DRY_RUN -> 0xD29922.toInt() // amber — planning only
+        Mode.DRIVE -> 0x3FB950.toInt()   // green — acting
+        Mode.GUIDE -> 0x4C8DFF.toInt()   // blue — teaching
     }
 
     fun isRunning(): Boolean = job?.isActive == true
@@ -86,6 +94,12 @@ object AgentRuntime {
         append(ChatItem.Kind.USER, task)
         job = scope.launch {
             AgentService.start(appContext)
+            if (!CompanionOverlay.show(appContext, modeColor(_mode.value))) {
+                append(
+                    ChatItem.Kind.LOG,
+                    "companion dot off — menu → Companion overlay to grant permission",
+                )
+            }
             try {
                 runLoop(appContext, task.trim())
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -98,6 +112,7 @@ object AgentRuntime {
             } finally {
                 pendingConfirm?.complete(false)
                 pendingConfirm = null
+                CompanionOverlay.hide()
                 AgentService.stop(appContext)
             }
         }
@@ -303,6 +318,21 @@ object AgentRuntime {
             SafetyGate.Verdict.ALLOW -> Unit
         }
 
+        // Companion dot: glide to the target and pulse (dry-run included —
+        // this is where it WOULD act).
+        val target = when (cmd) {
+            is Cmd.Tap -> cmd.x to cmd.y
+            is Cmd.DoubleTap -> cmd.x to cmd.y
+            is Cmd.LongPress -> cmd.x to cmd.y
+            is Cmd.Swipe -> cmd.x1 to cmd.y1
+            is Cmd.Scroll -> cmd.x to cmd.y
+            else -> null
+        }
+        target?.let { (x, y) ->
+            CompanionOverlay.moveTo(x, y)
+            CompanionOverlay.pulse()
+        }
+
         // Local-only verbs run in every mode -------------------------------
         when (cmd) {
             is Cmd.Say -> {
@@ -357,12 +387,14 @@ object AgentRuntime {
     private suspend fun askConfirmation(reason: String): Boolean {
         append(ChatItem.Kind.LOG, "⚠ confirm: $reason — approve in the notification")
         _state.value = State.Confirming(reason)
+        CompanionOverlay.setColor(0xF85149.toInt()) // red while waiting
         ConfirmNotifier.post(SkyfallApp.instance, reason)
         val deferred = CompletableDeferred<Boolean>()
         pendingConfirm = deferred
         val answer = withTimeoutOrNull(60_000) { deferred.await() } ?: false
         pendingConfirm = null
         ConfirmNotifier.cancel(SkyfallApp.instance)
+        CompanionOverlay.setColor(modeColor(_mode.value))
         _state.value = State.Running(0)
         return answer
     }

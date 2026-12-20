@@ -10,6 +10,10 @@
         android:title="@string/a11y_settings"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_overlay"
+        android:title="Companion overlay"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_clear"
         android:title="Clear chat"
         app:showAsAction="never" />

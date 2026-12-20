@@ -1,12 +1,15 @@
 package com.skyfall.agent.net
 
+/** How an endpoint wants its request body shaped. */
+enum class BodyStyle { OPENAI, CHATGAI, MINIMAX, ERGO, TOOLXZ }
+
 /**
  * Every endpoint the app can talk to, called directly from the phone.
  * No Skyfall server sits in between: the phone is the client and the brain.
  *
- * [note] is null for endpoints that speak plain OpenAI-style JSON + SSE.
- * Anything else is marked experimental and needs the exact request shape
- * from `direct-gateway.ts` (AES-CBC signing, WordPress nonces, …).
+ * The four stealth providers (ChatGAI, MiniMax, Amazon Ergo, Toolxz) are
+ * exact ports of `direct-gateway.ts`; everything else speaks plain
+ * OpenAI-style JSON + SSE.
  */
 data class Endpoint(
     val id: String,
@@ -14,7 +17,9 @@ data class Endpoint(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val needsKey: Boolean = false,
+    val bodyStyle: BodyStyle = BodyStyle.OPENAI,
     val nonceUrl: String? = null,
+    val modelMap: Map<String, String> = emptyMap(),
     val note: String? = null,
     val models: List<String>,
 ) {
@@ -24,9 +29,13 @@ data class Endpoint(
 
 object EndpointCatalog {
 
+    /** Desktop-Chrome UA the stealth endpoints expect. */
+    const val CHROME_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+
     val all: List<Endpoint> = listOf(
 
-        // ---- OpenAI-compatible, standard JSON + SSE -------------------------
+        // ---- Plain OpenAI-style JSON + SSE --------------------------------
         Endpoint(
             id = "chatgpt-proxy",
             label = "ChatGPT Proxy",
@@ -79,19 +88,25 @@ object EndpointCatalog {
             ),
         ),
 
-        // ---- Stealth SSE: the biggest model bank (22 of the 33 active) ------
-        // Payload signing (AES-CBC + salted SHA-1) is a port of direct-gateway.ts;
-        // until that port lands we send the standard envelope with the site's
-        // headers. See README "Porting direct-gateway.ts".
+        // ---- ChatGAI stealth: exact port (AES-CBC + salted SHA-1) ---------
         Endpoint(
             id = "chatgai",
             label = "ChatGAI Stealth",
             url = "https://api.chatgai.fun/common/sse/chat",
+            bodyStyle = BodyStyle.CHATGAI,
+            modelMap = ChatgaiSigner.MODEL_MAP,
             headers = mapOf(
-                "Origin" to "https://chatgai.fun",
-                "Referer" to "https://chatgai.fun/",
+                "UserType" to "app_user",
+                "content-language" to "zh_CN",
+                "x-bundle-id" to ChatgaiSigner.BUNDLE,
+                "x-app-version" to ChatgaiSigner.APP_VERSION,
+                "x-language" to "en",
+                "x-device-type" to "android",
+                "x-sys-type" to "android",
+                "x-sys-version" to "13",
+                "x-country" to "US",
+                "Connection" to "close",
             ),
-            note = "signed payload port pending",
             models = listOf(
                 "gpt-6-luna", "gpt-6-luna-b", "gpt-5.6-luna", "gpt-5.6-luna-b",
                 "claude-haiku-5-5", "claude-haiku-5-5-b", "claude-haiku-4-5-20251001-b",
@@ -104,41 +119,51 @@ object EndpointCatalog {
             ),
         ),
 
-        // ---- Experimental: origin/nonce based, best-effort envelope ---------
+        // ---- MiniMax: WordPress ajax + nonce (exact port) ------------------
         Endpoint(
             id = "minimax",
             label = "MiniMax",
             url = "https://minimax-ai.chat/wp-admin/admin-ajax.php",
+            bodyStyle = BodyStyle.MINIMAX,
+            nonceUrl = "https://minimax-ai.chat/",
             headers = mapOf(
                 "Origin" to "https://minimax-ai.chat",
                 "Referer" to "https://minimax-ai.chat/",
+                "X-Requested-With" to "XMLHttpRequest",
+                "User-Agent" to CHROME_UA,
             ),
-            nonceUrl = "https://minimax-ai.chat/",
-            note = "WordPress nonce + admin-ajax action shape needs the TS port",
             models = listOf("minimax", "minimax-m2"),
         ),
+
+        // ---- Amazon Ergo: {think, messages} → OpenAI-style SSE -------------
         Endpoint(
             id = "amazon-ergo",
             label = "Amazon Ergo",
             url = "https://amazonergo.org/api/chat",
+            bodyStyle = BodyStyle.ERGO,
             headers = mapOf(
                 "Origin" to "https://amazonergo.org",
-                "Referer" to "https://amazonergo.org/",
+                "Referer" to "https://amazonergo.org/chat",
+                "User-Agent" to CHROME_UA,
             ),
-            note = "custom body shape needs the TS port",
             models = listOf("amazon-ergo-1.0"),
         ),
+
+        // ---- Toolxz: {messages, modelId, …} → SSE --------------------------
         Endpoint(
             id = "toolxz",
             label = "Toolxz",
             url = "https://www.toolxz.com/api/chat",
+            bodyStyle = BodyStyle.TOOLXZ,
             headers = mapOf(
                 "Origin" to "https://www.toolxz.com",
-                "Referer" to "https://www.toolxz.com/",
+                "Referer" to "https://www.toolxz.com/chat",
+                "User-Agent" to CHROME_UA,
             ),
-            note = "custom body shape needs the TS port",
             models = listOf("kimi-k3", "glm-5.2"),
         ),
+
+        // ---- Still experimental -------------------------------------------
         Endpoint(
             id = "veoaifree",
             label = "VeoAI Proxy",

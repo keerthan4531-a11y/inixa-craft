@@ -86,6 +86,20 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_a11y -> {
                     startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); true
                 }
+                R.id.action_overlay -> {
+                    if (Settings.canDrawOverlays(this)) {
+                        Toast.makeText(this, "Companion overlay is on", Toast.LENGTH_SHORT).show()
+                    } else {
+                        // Freefall-style floating dot: grant "Display over other apps".
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:$packageName"),
+                            )
+                        )
+                    }
+                    true
+                }
                 R.id.action_clear -> {
                     AgentRuntime.clearChat(); true
                 }
@@ -328,7 +342,8 @@ class MainActivity : AppCompatActivity() {
                 com.skyfall.agent.agent.ChatItem.Kind.SYSTEM,
                 "Welcome to Skyfall. 1) Open Settings and pick an endpoint + model. " +
                     "2) Tap SCREEN and grant capture. 3) Enable Skyfall in Accessibility. " +
-                    "4) Type a task and hit send. Mode starts in DRY-RUN — nothing is touched until you switch to DRIVE.",
+                    "4) Menu → Companion overlay for the floating dot. " +
+                    "5) Type a task and hit send. Mode starts in DRY-RUN — nothing is touched until you switch to DRIVE.",
             )
             SkyfallApp.settings.update(s.copy(firstRun = false))
         }

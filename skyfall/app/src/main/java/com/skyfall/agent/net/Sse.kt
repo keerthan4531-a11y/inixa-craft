@@ -42,24 +42,41 @@ object Sse {
         }
     }
 
-    /** Pull `choices[0].delta.content` (stream) out of one SSE payload. */
+    /**
+     * Pull the assistant text out of one SSE payload. OpenAI / Amazon-Ergo
+     * style first (`choices[0].delta.content`), then the looser shapes the
+     * stealth endpoints can emit (plain `text`, `content`, a string `delta`,
+     * or the same paths nested under `data`).
+     */
     private fun extractDelta(payload: String): String? = try {
         val obj = JSONObject(payload)
+        fromChoices(obj)
+            ?: obj.optString("text").takeIf { it.isNotEmpty() }
+            ?: obj.optString("content").takeIf { it.isNotEmpty() }
+            ?: (obj.opt("delta") as? String)?.takeIf { it.isNotEmpty() }
+            ?: obj.optJSONObject("data")?.let { fromChoices(it) }
+            ?: obj.optJSONObject("data")?.optString("text")?.takeIf { it.isNotEmpty() }
+    } catch (_: Exception) {
+        null // keep-alive comments, partial JSON, other event types
+    }
+
+    private fun fromChoices(obj: JSONObject): String? {
         val choice = obj.optJSONArray("choices")?.optJSONObject(0) ?: return null
         val delta = choice.optJSONObject("delta")
             ?: choice.optJSONObject("message")
             ?: return null
-        textOf(delta)
-    } catch (_: Exception) {
-        null // keep-alive comments, partial JSON, other event types
+        return textOf(delta) ?: choice.optString("text").takeIf { it.isNotEmpty() }
     }
 
     /** Pull `choices[0].message.content` out of a whole JSON body. */
     private fun extractFull(text: String): String? = try {
         val obj = JSONObject(text)
-        val choice = obj.optJSONArray("choices")?.optJSONObject(0) ?: return null
-        val message = choice.optJSONObject("message") ?: return null
-        textOf(message) ?: obj.optString("output_text").takeIf { it.isNotBlank() }
+        val choice = obj.optJSONArray("choices")?.optJSONObject(0)
+        val message = choice?.optJSONObject("message")
+        (message?.let { textOf(it) })
+            ?: obj.optString("output_text").takeIf { it.isNotBlank() }
+            ?: obj.optString("text").takeIf { it.isNotBlank() }
+            ?: obj.optJSONObject("data")?.optString("reply")?.takeIf { it.isNotBlank() }
     } catch (_: Exception) {
         null
     }
